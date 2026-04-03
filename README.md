@@ -89,7 +89,7 @@ import requests
 url = "http://127.0.0.1:8000/generate"
 
 data = {
-	"prompt": "Describe Computational Thinking Course for undergraduate level.",
+	"prompt": "Explain artificial intelligence in simple terms.",
 	"max_new_tokens": 100,
 	"temperature": 0.5,
 	"top_k": 50,
@@ -103,7 +103,17 @@ print(response.json())
 ### Ví dụ response
 
 ```json
-{'model': 'LiquidAI/LFM2.5-350M', 'prompt': 'Describe Computational Thinking Course for undergraduate level.', 'generated_text': 'The **Computational Thinking Course** is designed for undergraduate students to develop foundational skills in problem-solving, logical reasoning, and algorithmic thinking. It combines theoretical concepts with practical applications, preparing learners to tackle complex challenges in various fields such as science, technology, engineering, and mathematics (STEM).\n\n**Course Overview:**  \n- **Duration:** 4 weeks (1 week per module)  \n- **Format:** Online, interactive, and project-based  \n- **Target Audience:** Undergraduate students', 'parameters': {'max_new_tokens': 100, 'temperature': 0.3, 'top_k': 50, 'repetition_penalty': 1.05}}
+{
+    "model": "LiquidAI/LFM2.5-350M",
+    "prompt": "Describe Computational Thinking Course for undergraduate level.",
+    "generated_text": "A **Computational Thinking Course** for undergraduate students is designed to equip learners with essential skills and strategies for analyzing problems, solving them, and applying mathematical reasoning in real-world contexts. It combines theoretical foundations with practical exercises, fostering both analytical thinking and creativity. Here's a structured overview of such a course:\n\n---\n\n### **Course Objectives**\n1. **Develop problem-solving skills** through hands-on practice with diverse scenarios.\n2. **Understand computational concepts** (e.g., algorithms,",
+    "parameters": {
+        "max_new_tokens": 100,
+        "temperature": 0.3,
+        "top_k": 50,
+        "repetition_penalty": 1.05
+    }
+}
 ```
 
 ---
