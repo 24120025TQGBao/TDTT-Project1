@@ -89,7 +89,7 @@ import requests
 url = "http://127.0.0.1:8000/generate"
 
 data = {
-	"prompt": "Explain artificial intelligence in simple terms.",
+	"prompt": "Describe Computational Thinking Course for undergraduate level.",
 	"max_new_tokens": 100,
 	"temperature": 0.5,
 	"top_k": 50,
