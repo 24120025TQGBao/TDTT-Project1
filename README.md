@@ -89,7 +89,7 @@ import requests
 url = "http://127.0.0.1:8000/generate"
 
 data = {
-	"prompt": "Explain artificial intelligence in simple terms.",
+	"prompt": "Describe Computational Thinking Course for undergraduate level.",
 	"max_new_tokens": 100,
 	"temperature": 0.5,
 	"top_k": 50,
@@ -103,17 +103,7 @@ print(response.json())
 ### Ví dụ response
 
 ```json
-{
-	"model": "LiquidAI/LFM2.5-350M",
-	"prompt": "What is C. elegans?",
-	"generated_text": "C. elegans is a microscopic roundworm commonly used in biological research...",
-	"parameters": {
-		"max_new_tokens": 100,
-		"temperature": 0.3,
-		"top_k": 50,
-		"repetition_penalty": 1.05
-	}
-}
+{'model': 'LiquidAI/LFM2.5-350M', 'prompt': 'Describe Computational Thinking Course for undergraduate level.', 'generated_text': 'The **Computational Thinking Course** is designed for undergraduate students to develop foundational skills in problem-solving, logical reasoning, and algorithmic thinking. It combines theoretical concepts with practical applications, preparing learners to tackle complex challenges in various fields such as science, technology, engineering, and mathematics (STEM).\n\n**Course Overview:**  \n- **Duration:** 4 weeks (1 week per module)  \n- **Format:** Online, interactive, and project-based  \n- **Target Audience:** Undergraduate students', 'parameters': {'max_new_tokens': 100, 'temperature': 0.3, 'top_k': 50, 'repetition_penalty': 1.05}}
 ```
 
 ---
