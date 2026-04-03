@@ -15,3 +15,9 @@ Hệ thống xây dựng một Web API bằng FastAPI để sinh văn bản từ
 ## Cài đặt thư viện
 ```bash
 pip install -r requirements.txt
+
+## Hướng dẫn chạy chương trình.
+
+## Hướng dẫn gọi API và ví dụ request/response.
+
+## Liên kết video demo.
