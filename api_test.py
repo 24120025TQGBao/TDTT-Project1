@@ -1,13 +1,14 @@
 import requests
 import os
 
-BASE_URL = "https://kfcsl-125-235-239-224.run.pinggy-free.link"
+BASE_URL = "https://wxipy-14-169-13-143.run.pinggy-free.link"
 PREDICT_URL = f"{BASE_URL}/predict"
 
 TEST_FILES = [
 	"handwriting.webp",
 	"quotes1.jpg",
-	"2Bnot2B.jpeg"
+	"2Bnot2B.jpeg",
+	"document.pdf"
 ]
 
 
@@ -59,6 +60,8 @@ def test_predict_with_image(file_path):
 		content_type = "image/png"
 	elif ext == ".webp":
 		content_type = "image/webp"
+	elif ext == ".pdf":
+		content_type = "application/pdf"
 
 	try:
 		with open(file_path, "rb") as f:

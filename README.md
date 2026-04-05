@@ -3,9 +3,10 @@
 ## Thông tin sinh viên
 - Họ tên: Thiều Quới Gia Bảo  
 - MSSV: 24120025  
-- Môn học: Tư Duy Tính Toán  
-- Trường: Trường Đại học Khoa Học Tự Nhiên TP.HCM  
-- Khoa: Công Nghệ Thông Tin  
+- Môn học: Tư Duy Tính Toán
+- Mã lớp: 24CTT5
+- Khoa: Công Nghệ Thông Tin
+- Trường: Trường Đại học Khoa học tự nhiên, Đại học Quốc gia Thành phố Hồ Chí Minh 
 
 ---
 
@@ -71,6 +72,23 @@ Kết quả trả về bao gồm:
 Ngoài ra, hệ thống còn cung cấp các endpoint kiểm tra trạng thái hoạt động (`/`, `/health`) nhằm hỗ trợ kiểm thử và giám sát.
 
 ---
+![2Bnot2B](2Bnot2B.jpeg)
+
+>ocr_text: "To be or not  
+>to be,  
+>that is the  
+>question."  
+>— WILLIAM SHAKESPEARE
+---
+
+---
+![handwriting](handwriting.webp)
+
+>ocr_text: "Today is Thursday, October 30th — But it definitely feels like a Friday. I’m already considering making a second cup of coffee — and I haven’t even finished my first. Do I have a problem?
+
+>Sometimes I’ll flip through older notes I’ve taken and my handwriting is unrecognizable. Perhaps it depends on the type of pen I use. I’ve tried writing in all caps but it looks so FORCED AND UNNATURAL.
+
+>Often times, I’ll just take notes on my laptop, but I still seem to gravitate toward pen and paper. Any advice on what to I’m prove? I already feel stressed out looking back at what I’ve just written — it looks like 3 different people wrote this!!"
 ## Kiến trúc hệ thống
 
 Hệ thống được triển khai theo mô hình **client–server**. Trong đó, API FastAPI chạy trên máy local và được expose ra internet thông qua **SSH Reverse Tunnel (Pinggy)**.
@@ -133,7 +151,7 @@ pip install -r requirements.txt
 ### 1. Chạy server FastAPI (local)
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
 ````
 
 Server sẽ chạy tại:
@@ -149,8 +167,9 @@ http://localhost:8000
 Chạy lệnh:
 
 ```bash
-ssh -R0:localhost:8000 a.pinggy.io
+ssh -p 443 -R0:localhost:8000 a.pinggy.io
 ```
+> **Lưu ý:** Trong quá trình triển khai, Pinggy được chạy qua cổng `443` để tương thích tốt hơn với mạng hiện tại.
 
 Sau khi chạy, Pinggy sẽ cung cấp một URL dạng:
 

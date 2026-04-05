@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from transformers import LightOnOcrForConditionalGeneration, LightOnOcrProcessor
 from PIL import Image
+from pdf2image import convert_from_bytes
 import torch
 import io
 import uvicorn
+import re
 
 app = FastAPI(
 	title="LightOn OCR API",
@@ -46,6 +48,40 @@ def load_model():
 		processor = None
 
 
+def run_ocr_on_image(image):
+	conversation = [
+		{
+			"role": "user",
+			"content": [
+				{"type": "image", "image": image}
+			]
+		}
+	]
+
+	inputs = processor.apply_chat_template(
+		conversation,
+		add_generation_prompt=True,
+		tokenize=True,
+		return_dict=True,
+		return_tensors="pt",
+	)
+
+	processed_inputs = {}
+	for key, value in inputs.items():
+		if hasattr(value, "is_floating_point") and value.is_floating_point():
+			processed_inputs[key] = value.to(device=device, dtype=dtype)
+		else:
+			processed_inputs[key] = value.to(device)
+
+	with torch.no_grad():
+		output_ids = model.generate(**processed_inputs, max_new_tokens=1024)
+
+	generated_ids = output_ids[0, processed_inputs["input_ids"].shape[1]:]
+	output_text = processor.decode(generated_ids, skip_special_tokens=True)
+
+	return output_text
+
+
 @app.get("/")
 def root():
 	return {
@@ -69,42 +105,41 @@ async def predict(file: UploadFile = File(...)):
 	if model is None or processor is None:
 		raise HTTPException(status_code=500, detail="Model is not loaded")
 
-	if not file.content_type or not file.content_type.startswith("image/"):
-		raise HTTPException(status_code=400, detail="File must be an image")
+	if not file.content_type or (
+		not file.content_type.startswith("image/")
+		and file.content_type != "application/pdf"
+	):
+		raise HTTPException(status_code=400, detail="File must be an image or PDF")
 
 	try:
-		image_bytes = await file.read()
-		image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+		file_bytes = await file.read()
 
-		conversation = [
-			{
-				"role": "user",
-				"content": [
-					{"type": "image", "image": image}
-				]
+		if file.content_type == "application/pdf":
+			pages = convert_from_bytes(file_bytes)
+
+			if len(pages) == 0:
+				raise HTTPException(status_code=400, detail="PDF has no pages")
+
+			all_text = []
+
+			for page in pages:
+				page = page.convert("RGB")
+				page_text = run_ocr_on_image(page)
+				page_text = re.sub(r'!\[.*?\]\(.*?\)', '', page_text).strip()
+				all_text.append(page_text)
+
+			output_text = "\n\n".join(all_text)
+
+			return {
+				"filename": file.filename,
+				"content_type": file.content_type,
+				"pages": len(pages),
+				"ocr_text": output_text
 			}
-		]
 
-		inputs = processor.apply_chat_template(
-			conversation,
-			add_generation_prompt=True,
-			tokenize=True,
-			return_dict=True,
-			return_tensors="pt",
-		)
-
-		processed_inputs = {}
-		for key, value in inputs.items():
-			if hasattr(value, "is_floating_point") and value.is_floating_point():
-				processed_inputs[key] = value.to(device=device, dtype=dtype)
-			else:
-				processed_inputs[key] = value.to(device)
-
-		with torch.no_grad():
-			output_ids = model.generate(**processed_inputs, max_new_tokens=1024)
-
-		generated_ids = output_ids[0, processed_inputs["input_ids"].shape[1]:]
-		output_text = processor.decode(generated_ids, skip_special_tokens=True)
+		image = Image.open(io.BytesIO(file_bytes)).convert("RGB")
+		output_text = run_ocr_on_image(image)
+		output_text = re.sub(r'!\[.*?\]\(.*?\)', '', output_text).strip()
 
 		return {
 			"filename": file.filename,
@@ -112,9 +147,11 @@ async def predict(file: UploadFile = File(...)):
 			"ocr_text": output_text
 		}
 
+	except HTTPException:
+		raise
 	except Exception as e:
 		raise HTTPException(status_code=500, detail=f"OCR inference error: {str(e)}")
 
 
 if __name__ == "__main__":
-	uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+	uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
