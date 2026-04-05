@@ -13,25 +13,74 @@
 - **Tên mô hình**: lightonai/LightOnOCR-2-1B  
 - **Link Hugging Face**: https://huggingface.co/lightonai/LightOnOCR-2-1B  
 
+**LightOnOCR-2** là một mô hình **vision-language** với khoảng **1 tỷ tham số (1B parameters)**, được thiết kế để chuyển đổi tài liệu (PDF, scan, hình ảnh) thành văn bản sạch, có thứ tự tự nhiên mà không cần pipeline OCR nhiều bước phức tạp.
+
+Phiên bản thứ hai này được huấn luyện trên tập dữ liệu lớn hơn và chất lượng cao hơn, cải thiện khả năng xử lý:
+- tiếng Pháp,
+- tài liệu arXiv,
+- tài liệu scan,
+- định dạng LaTeX,
+- và chuẩn hóa văn bản tốt hơn.
+
+LightOnOCR-2 đạt hiệu năng **state-of-the-art trên OlmOCR-Bench**, trong khi nhỏ hơn khoảng **9 lần** và nhanh hơn đáng kể so với các phương pháp OCR khác.
+
+---
+
+### Điểm nổi bật
+
+- ⚡ **Tốc độ cao**:
+  - Nhanh hơn 3.3× so với Chandra OCR  
+  - 1.7× so với OlmOCR  
+  - 5× so với dots.ocr  
+  - 2× so với PaddleOCR-VL-0.9B  
+  - 1.73× so với DeepSeekOCR  
+
+- 💸 **Hiệu quả chi phí**:
+  - Xử lý ~5.71 trang/giây trên 1 GPU H100  
+  - Tương đương ~493,000 trang/ngày  
+  - Chi phí < $0.01 / 1,000 trang  
+
+- 🧠 **End-to-End**:
+  - Mô hình fully differentiable  
+  - Không cần pipeline OCR bên ngoài  
+
+- 🧾 **Đa dạng dữ liệu**:
+  - Xử lý tốt bảng, hóa đơn, biểu mẫu  
+  - Hỗ trợ layout nhiều cột  
+  - Nhận diện công thức toán học  
+
+Nhờ các đặc điểm trên, mô hình phù hợp cho các bài toán như:
+- trích xuất văn bản từ tài liệu số hóa  
+- xử lý hóa đơn, biểu mẫu  
+- đọc tài liệu học thuật hoặc PDF phức tạp  
 ---
 
 ## Mô tả hệ thống
-Hệ thống xây dựng một Web API sử dụng **FastAPI** để thực hiện nhận dạng ký tự quang học (OCR) từ hình ảnh.  
+Hệ thống xây dựng một Web API bằng **FastAPI** để thực hiện nhận dạng ký tự quang học (OCR) từ hình ảnh, sử dụng mô hình **LightOnOCR-2-1B**.
 
-Người dùng gửi một file ảnh (PNG, JPG, WEBP, ...) đến API, hệ thống sẽ:
-1. Tiền xử lý ảnh bằng processor của mô hình  
-2. Đưa vào mô hình LightOnOCR  
-3. Sinh ra văn bản tương ứng với nội dung trong ảnh  
+API được triển khai trên máy local và được **expose ra internet thông qua SSH Reverse Tunnel (Pinggy)**, cho phép người dùng bên ngoài có thể truy cập và sử dụng mà không cần deploy lên server cloud.
 
-Kết quả trả về dưới dạng JSON gồm:
-- tên file  
-- loại file  
-- nội dung văn bản nhận dạng được  
+Người dùng gửi file ảnh (PNG, JPG, JPEG, WEBP, ...) đến API thông qua URL public của Pinggy.  
+Hệ thống sẽ xử lý ảnh đầu vào, đưa qua mô hình OCR và trả về nội dung văn bản được nhận dạng dưới dạng JSON.
+
+Kết quả trả về bao gồm:
+- tên file,
+- loại file,
+- nội dung văn bản trích xuất từ ảnh.
+
+Ngoài ra, hệ thống còn cung cấp các endpoint kiểm tra trạng thái hoạt động (`/`, `/health`) nhằm hỗ trợ kiểm thử và giám sát.
 
 ---
 ## Kiến trúc hệ thống
 
-Hệ thống được triển khai theo mô hình client–server, trong đó API FastAPI chạy local và được expose ra internet thông qua **SSH Reverse Tunnel (Pinggy)**.
+Hệ thống được triển khai theo mô hình **client–server**. Trong đó, API FastAPI chạy trên máy local và được expose ra internet thông qua **SSH Reverse Tunnel (Pinggy)**.
+
+Về tổng thể, kiến trúc gồm các thành phần chính:
+- **Client**: Người dùng hoặc script (Python, browser) gửi request chứa file ảnh  
+- **Pinggy**: Cung cấp URL public và chuyển tiếp request về máy local  
+- **SSH Tunnel**: Kênh kết nối trung gian giữa internet và server local  
+- **FastAPI Server**: Xử lý request và điều phối việc inference  
+- **OCR Model (LightOnOCR)**: Thực hiện nhận dạng văn bản từ ảnh  
 
 ### Luồng hoạt động
 
@@ -204,7 +253,7 @@ print(response.json())
 * `/health` → model loaded
 * `/predict`:
 
-  * Ảnh handwriting → OCR đoạn văn dài chính xác
+  * Ảnh chữ viết tay xấu & khó đọc → OCR đoạn văn chính xác kể cả hoa thường
   * Ảnh quotes → OCR tiếng Việt tốt
   * Ảnh Shakespeare → OCR đúng format
   * File không hợp lệ → lỗi 400
