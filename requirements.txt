@@ -1,8 +1,6 @@
 fastapi
 uvicorn
-torch
+python-multipart
+pillow
 transformers
-accelerate
-sentencepiece
-pydantic
-requests
+torch

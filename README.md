@@ -1,37 +1,77 @@
-Dưới đây là bản `README.md` hoàn chỉnh, đúng format yêu cầu bài và đủ nội dung để nộp:
-
----
-
-# LFM2.5 Text Generation API
+# LightOn OCR API
 
 ## Thông tin sinh viên
-
-* Họ tên: Thiều Quới Gia Bảo
-* MSSV: 24120025
-* Môn: Tư duy tính toán
+- Họ tên: Thiều Quới Gia Bảo  
+- MSSV: 24120025  
+- Môn học: Tư Duy Tính Toán  
+- Trường: Trường Đại học Khoa Học Tự Nhiên TP.HCM  
+- Khoa: Công Nghệ Thông Tin  
 
 ---
 
 ## Mô hình sử dụng
-
-* Model: LiquidAI/LFM2.5-350M
-* Link: [https://huggingface.co/LiquidAI/LFM2.5-350M](https://huggingface.co/LiquidAI/LFM2.5-350M)
+- **Tên mô hình**: lightonai/LightOnOCR-2-1B  
+- **Link Hugging Face**: https://huggingface.co/lightonai/LightOnOCR-2-1B  
 
 ---
 
 ## Mô tả hệ thống
+Hệ thống xây dựng một Web API sử dụng **FastAPI** để thực hiện nhận dạng ký tự quang học (OCR) từ hình ảnh.  
 
-Hệ thống xây dựng một Web API bằng FastAPI để sinh văn bản từ prompt do người dùng cung cấp. API sử dụng mô hình LFM2.5-350M từ nền tảng Hugging Face để thực hiện sinh văn bản theo ngữ cảnh.
+Người dùng gửi một file ảnh (PNG, JPG, WEBP, ...) đến API, hệ thống sẽ:
+1. Tiền xử lý ảnh bằng processor của mô hình  
+2. Đưa vào mô hình LightOnOCR  
+3. Sinh ra văn bản tương ứng với nội dung trong ảnh  
 
-Hệ thống hỗ trợ:
+Kết quả trả về dưới dạng JSON gồm:
+- tên file  
+- loại file  
+- nội dung văn bản nhận dạng được  
 
-* Sinh văn bản từ câu hỏi hoặc yêu cầu bất kỳ
-* Tùy chỉnh tham số sinh (temperature, top_k, max tokens,…)
-* Trả kết quả dưới dạng JSON
+---
+## Kiến trúc hệ thống
+
+Hệ thống được triển khai theo mô hình client–server, trong đó API FastAPI chạy local và được expose ra internet thông qua **SSH Reverse Tunnel (Pinggy)**.
+
+### Luồng hoạt động
+
+1. Client gửi request (ảnh) đến URL public của Pinggy  
+2. Pinggy forward request về server local (port 8000)  
+3. FastAPI nhận request và xử lý OCR bằng mô hình  
+4. Kết quả trả ngược lại qua Pinggy về client  
 
 ---
 
+### Sơ đồ hệ thống
+
+```mermaid
+graph TD
+	A["Client<br/>Browser / Python requests"]
+	B["Pinggy Public URL<br/>https://xxxxx.pinggy-free.link"]
+	C["SSH Reverse Tunnel"]
+	D["FastAPI Server<br/>localhost:8000"]
+	E["LightOnOCR Model"]
+
+	A -->|HTTP Request| B
+	B -->|Forward| C
+	C --> D
+	D --> E
+	E --> D
+	D -->|JSON Response| C
+	C --> B
+	B --> A
+```
+---
+
 ## Cài đặt thư viện
+
+### 1. Tạo môi trường ảo
+```bash
+python -m venv .venv
+source .venv/bin/activate
+````
+
+### 2. Cài đặt thư viện
 
 ```bash
 pip install -r requirements.txt
@@ -41,146 +81,144 @@ pip install -r requirements.txt
 
 ## Hướng dẫn chạy chương trình
 
-### Bước 1: Kích hoạt môi trường ảo
+### 1. Chạy server FastAPI (local)
 
 ```bash
-source .venv/bin/activate
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+````
+
+Server sẽ chạy tại:
+
 ```
-
-### Bước 2: Chạy FastAPI server
-
-```bash
-python -m uvicorn app:app --reload
+http://localhost:8000
 ```
-
-### Bước 3: Truy cập API
-
-* Swagger UI: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-* Trang chính: [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
-* Health check: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
 
 ---
 
-## Hướng dẫn gọi API và ví dụ request/response
+### 2. Public API bằng Pinggy
 
-### Endpoint chính
+Chạy lệnh:
 
-```
-POST /generate
-```
-
-### Ví dụ request
-
-```json
-{
-	"prompt": "What is C. elegans?",
-	"max_new_tokens": 100,
-	"temperature": 0.3,
-	"top_k": 50,
-	"repetition_penalty": 1.05
-}
+```bash
+ssh -R0:localhost:8000 a.pinggy.io
 ```
 
-### Ví dụ Python (requests)
+Sau khi chạy, Pinggy sẽ cung cấp một URL dạng:
+
+```
+https://xxxxx.pinggy-free.link
+```
+
+Ví dụ:
+
+```
+https://kfcsl-125-235-239-224.run.pinggy-free.link
+```
+
+Đây là URL public để gọi API từ bên ngoài.
+
+---
+
+## Hướng dẫn gọi API
+
+### Base URL
+
+```text
+https://kfcsl-125-235-239-224.run.pinggy-free.link
+```
+
+---
+
+### 1. Endpoint
+
+#### GET `/`
+
+Kiểm tra API
+
+---
+
+#### GET `/health`
+
+Kiểm tra trạng thái model
+
+---
+
+#### POST `/predict`
+
+Nhận diện văn bản từ ảnh
+
+* Method: POST
+* Content-Type: multipart/form-data
+* Body:
+
+  * `file`: file ảnh
+
+---
+
+### 2. Ví dụ gọi API bằng Python (Pinggy)
 
 ```python
 import requests
 
-url = "http://127.0.0.1:8000/generate"
+BASE_URL = "https://kfcsl-125-235-239-224.run.pinggy-free.link"
+url = f"{BASE_URL}/predict"
 
-data = {
-	"prompt": "Describe Computational Thinking Course for undergraduate level.",
-	"max_new_tokens": 100,
-	"temperature": 0.5,
-	"top_k": 50,
-	"repetition_penalty": 1.05
-}
+with open("image.jpg", "rb") as f:
+	files = {
+		"file": ("image.jpg", f, "image/jpeg")
+	}
+	response = requests.post(url, files=files, timeout=300)
 
-response = requests.post(url, json=data)
 print(response.json())
 ```
 
-### Ví dụ response
+---
+
+### 3. Ví dụ response thành công
 
 ```json
 {
-    "model": "LiquidAI/LFM2.5-350M",
-    "prompt": "Describe Computational Thinking Course for undergraduate level.",
-    "generated_text": "A **Computational Thinking Course** for undergraduate students is designed to equip learners with essential skills and strategies for analyzing problems, solving them, and applying mathematical reasoning in real-world contexts. It combines theoretical foundations with practical exercises, fostering both analytical thinking and creativity. Here's a structured overview of such a course:\n\n---\n\n### **Course Objectives**\n1. **Develop problem-solving skills** through hands-on practice with diverse scenarios.\n2. **Understand computational concepts** (e.g., algorithms,",
-    "parameters": {
-        "max_new_tokens": 100,
-        "temperature": 0.3,
-        "top_k": 50,
-        "repetition_penalty": 1.05
-    }
+  "filename": "quotes1.jpg",
+  "content_type": "image/jpeg",
+  "ocr_text": "To be or not to be..."
 }
 ```
 
 ---
 
-## Các endpoint khác
+### 4. Ví dụ lỗi
 
-### GET /
-
-Trả về thông tin giới thiệu hệ thống
-
-### GET /health
-
-Kiểm tra trạng thái hoạt động của hệ thống
-
----
-
-## Cấu trúc project
-
-```
-.
-├── app.py
-├── test_api.py
-├── requirements.txt
-├── README.md
-└── notebook.ipynb (nếu có)
+```json
+{
+  "detail": "File must be an image"
+}
 ```
 
 ---
 
-## File kiểm thử API
+## Kiểm thử API (Pinggy)
 
-File `test_api.py` dùng để gửi request thử nghiệm tới API bằng thư viện `requests`.
+Đã kiểm thử thành công với các trường hợp:
+
+* `/` → 200 OK
+* `/health` → model loaded
+* `/predict`:
+
+  * Ảnh handwriting → OCR đoạn văn dài chính xác
+  * Ảnh quotes → OCR tiếng Việt tốt
+  * Ảnh Shakespeare → OCR đúng format
+  * File không hợp lệ → lỗi 400
 
 ---
 
-## Xử lý lỗi
-
-API có xử lý các trường hợp:
-
-* Thiếu dữ liệu đầu vào (`prompt` rỗng)
-* Tham số không hợp lệ
-* Lỗi khi load model
-* Lỗi trong quá trình sinh văn bản
-
+#
 ---
 
 ## Liên kết video demo
 
-* Link video: *(thêm link YouTube / Google Drive tại đây)*
-
-Video demo bao gồm:
-
-* Giới thiệu mô hình
-* Cấu trúc source code
-* Chạy chương trình
-* Test API với ít nhất 2 input
-* Giải thích kết quả
+(Thêm link video tại đây)
 
 ---
 
-## Ghi chú
-
-* Mô hình chạy tốt nhất trên GPU, nhưng vẫn có thể chạy trên CPU (chậm hơn)
-* Nếu gặp lỗi với transformers, có thể cần dùng bản mới nhất từ GitHub
-
-```bash
-pip install git+https://github.com/huggingface/transformers.git
 ```
-
----
+```

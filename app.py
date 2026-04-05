@@ -1,111 +1,120 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException, UploadFile, File
+from transformers import LightOnOcrForConditionalGeneration, LightOnOcrProcessor
+from PIL import Image
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+import io
+import uvicorn
 
 app = FastAPI(
-	title="LFM2.5 Text Generation API",
-	description="FastAPI dùng mô hình LiquidAI/LFM2.5-350M để sinh văn bản",
+	title="LightOn OCR API",
+	description="FastAPI API for OCR using lightonai/LightOnOCR-2-1B",
 	version="1.0.0"
 )
 
-MODEL_ID = "LiquidAI/LFM2.5-350M"
+MODEL_ID = "lightonai/LightOnOCR-2-1B"
 
-# Load model 1 lần khi khởi động server
-try:
-	model = AutoModelForCausalLM.from_pretrained(
-		MODEL_ID,
-		device_map="auto",
-		torch_dtype=torch.bfloat16,
-	)
-	tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-except Exception as e:
-	model = None
-	tokenizer = None
-	model_error = str(e)
-else:
-	model_error = None
+model = None
+processor = None
+device = None
+dtype = None
 
 
-class GenerateRequest(BaseModel):
-	prompt: str = Field(..., min_length=1, max_length=2000)
-	max_new_tokens: int = Field(default=128, ge=1, le=512)
-	temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-	top_k: int = Field(default=50, ge=1, le=100)
-	repetition_penalty: float = Field(default=1.05, ge=0.5, le=2.0)
+@app.on_event("startup")
+def load_model():
+	global model, processor, device, dtype
+
+	try:
+		if torch.backends.mps.is_available():
+			device = "mps"
+			dtype = torch.float32
+		elif torch.cuda.is_available():
+			device = "cuda"
+			dtype = torch.bfloat16
+		else:
+			device = "cpu"
+			dtype = torch.float32
+
+		processor = LightOnOcrProcessor.from_pretrained(MODEL_ID)
+		model = LightOnOcrForConditionalGeneration.from_pretrained(
+			MODEL_ID,
+			torch_dtype=dtype
+		).to(device)
+
+	except Exception as e:
+		print("Model loading error:", e)
+		model = None
+		processor = None
 
 
 @app.get("/")
 def root():
 	return {
-		"message": "Welcome to LFM2.5 Text Generation API",
+		"message": "Welcome to LightOn OCR API",
 		"model": MODEL_ID,
-		"task": "text-generation"
+		"task": "ocr"
 	}
 
 
 @app.get("/health")
 def health():
-	if model is None or tokenizer is None:
-		return {
-			"status": "error",
-			"model_loaded": False,
-			"detail": model_error
-		}
 	return {
-		"status": "ok",
-		"model_loaded": True,
+		"status": "ok" if model is not None and processor is not None else "error",
+		"model_loaded": model is not None and processor is not None,
 		"model": MODEL_ID
 	}
 
 
-@app.post("/generate")
-def generate_text(data: GenerateRequest):
-	if model is None or tokenizer is None:
-		raise HTTPException(
-			status_code=500,
-			detail=f"Model not loaded: {model_error}"
-		)
+@app.post("/predict")
+async def predict(file: UploadFile = File(...)):
+	if model is None or processor is None:
+		raise HTTPException(status_code=500, detail="Model is not loaded")
+
+	if not file.content_type or not file.content_type.startswith("image/"):
+		raise HTTPException(status_code=400, detail="File must be an image")
 
 	try:
-		inputs = tokenizer.apply_chat_template(
-			[{"role": "user", "content": data.prompt}],
+		image_bytes = await file.read()
+		image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+
+		conversation = [
+			{
+				"role": "user",
+				"content": [
+					{"type": "image", "image": image}
+				]
+			}
+		]
+
+		inputs = processor.apply_chat_template(
+			conversation,
 			add_generation_prompt=True,
 			tokenize=True,
+			return_dict=True,
 			return_tensors="pt",
-			return_dict=True
 		)
 
-		inputs = {k: v.to(model.device) for k, v in inputs.items()}
+		processed_inputs = {}
+		for key, value in inputs.items():
+			if hasattr(value, "is_floating_point") and value.is_floating_point():
+				processed_inputs[key] = value.to(device=device, dtype=dtype)
+			else:
+				processed_inputs[key] = value.to(device)
 
 		with torch.no_grad():
-			output = model.generate(
-				**inputs,
-				do_sample=True,
-				temperature=data.temperature,
-				top_k=data.top_k,
-				repetition_penalty=data.repetition_penalty,
-				max_new_tokens=data.max_new_tokens
-			)
+			output_ids = model.generate(**processed_inputs, max_new_tokens=1024)
 
-		input_length = inputs["input_ids"].shape[1]
-		generated_ids = output[0][input_length:]
-		generated_text = tokenizer.decode(
-			generated_ids,
-			skip_special_tokens=True
-		)
+		generated_ids = output_ids[0, processed_inputs["input_ids"].shape[1]:]
+		output_text = processor.decode(generated_ids, skip_special_tokens=True)
 
 		return {
-			"model": MODEL_ID,
-			"prompt": data.prompt,
-			"generated_text": generated_text.strip(),
-			"parameters": {
-				"max_new_tokens": data.max_new_tokens,
-				"temperature": data.temperature,
-				"top_k": data.top_k,
-				"repetition_penalty": data.repetition_penalty
-			}
+			"filename": file.filename,
+			"content_type": file.content_type,
+			"ocr_text": output_text
 		}
 
 	except Exception as e:
-		raise HTTPException(status_code=500, detail=str(e))
+		raise HTTPException(status_code=500, detail=f"OCR inference error: {str(e)}")
+
+
+if __name__ == "__main__":
+	uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
