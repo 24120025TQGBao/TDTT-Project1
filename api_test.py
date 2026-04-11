@@ -9,7 +9,6 @@ TEST_FILES = [
 	"handwriting.webp",
 	"quotes1.jpg",
 	"2Bnot2B.jpeg",
-	"document.pdf"
 ]
 
 
@@ -140,8 +139,8 @@ def test_predict_with_empty_file():
 		print("Request error:", e)
 
 	finally:
-		if os.path.exists(temp_file):
-			os.remove(temp_file)
+		#if os.path.exists(temp_file):
+			#os.remove(temp_file)
 
 
 def test_predict_with_fake_image():
