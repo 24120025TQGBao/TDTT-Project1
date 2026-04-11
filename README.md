@@ -62,7 +62,7 @@ Người dùng gửi file → API xử lý → trả về text dưới dạng JS
 
 ## Ví dụ kết quả OCR
 
-![2Bnot2B](2Bnot2B.jpeg)
+![2Bnot2B](testing_files/2Bnot2B.jpeg)
 
 >ocr_text: "To be or not
 >to be,
@@ -72,7 +72,7 @@ Người dùng gửi file → API xử lý → trả về text dưới dạng JS
 
 ---
 
-![handwriting](handwriting.webp)
+![handwriting](testing_files/handwriting.webp)
 
 >ocr_text: "Today is Thursday, October 30th — But it definitely feels like a Friday. I’m already considering making a second cup of coffee — and I haven’t even finished my first. Do I have a problem?
 
