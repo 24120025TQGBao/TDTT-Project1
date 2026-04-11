@@ -339,7 +339,6 @@ Script sẽ kiểm tra:
 
 ## Video demo
 
-(Thêm link tại đây)
 
 ---
 
