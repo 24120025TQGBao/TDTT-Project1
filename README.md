@@ -1,34 +1,25 @@
 # LightOn OCR API
 
 ## Thông tin sinh viên
-- Họ tên: Thiều Quới Gia Bảo  
-- MSSV: 24120025  
-- Môn học: Tư Duy Tính Toán
-- Mã lớp: 24CTT5
-- Khoa: Công Nghệ Thông Tin
-- Trường: Trường Đại học Khoa học tự nhiên, Đại học Quốc gia Thành phố Hồ Chí Minh 
+
+* Họ tên: Thiều Quới Gia Bảo
+* MSSV: 24120025
+* Môn học: Tư Duy Tính Toán
+* Mã lớp: 24CTT5
+* Khoa: Công Nghệ Thông Tin
+* Trường: Trường Đại học Khoa học tự nhiên, Đại học Quốc gia Thành phố Hồ Chí Minh
 
 ---
 
 ## Mô hình sử dụng
-- **Tên mô hình**: lightonai/LightOnOCR-2-1B  
-- **Link Hugging Face**: https://huggingface.co/lightonai/LightOnOCR-2-1B  
 
-**LightOnOCR-2** là một mô hình **vision-language** với khoảng **1 tỷ tham số (1B parameters)**, được thiết kế để chuyển đổi tài liệu (PDF, scan, hình ảnh) thành văn bản sạch, có thứ tự tự nhiên mà không cần pipeline OCR nhiều bước phức tạp.
+* **Tên mô hình**: lightonai/LightOnOCR-2-1B
+* **Link Hugging Face**: [https://huggingface.co/lightonai/LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B)
 
-Phiên bản thứ hai này được huấn luyện trên tập dữ liệu lớn hơn và chất lượng cao hơn, cải thiện khả năng xử lý:
-- tiếng Pháp,
-- tài liệu arXiv,
-- tài liệu scan,
-- định dạng LaTeX,
-- và chuẩn hóa văn bản tốt hơn.
-
-LightOnOCR-2 đạt hiệu năng **state-of-the-art trên OlmOCR-Bench**, trong khi nhỏ hơn khoảng **9 lần** và nhanh hơn đáng kể so với các phương pháp OCR khác.
+LightOnOCR-2 là mô hình **vision-language (VLM)** với khoảng **1B tham số**, thực hiện OCR theo hướng **end-to-end**, không cần pipeline nhiều bước.
 
 ---
-
 ### Điểm nổi bật
-
 - ⚡ **Tốc độ cao**:
   - Nhanh hơn 3.3× so với Chandra OCR  
   - 1.7× so với OlmOCR  
@@ -54,34 +45,33 @@ Nhờ các đặc điểm trên, mô hình phù hợp cho các bài toán như:
 - trích xuất văn bản từ tài liệu số hóa  
 - xử lý hóa đơn, biểu mẫu  
 - đọc tài liệu học thuật hoặc PDF phức tạp  
+
 ---
 
 ## Mô tả hệ thống
-Hệ thống xây dựng một Web API bằng **FastAPI** để thực hiện nhận dạng ký tự quang học (OCR) từ hình ảnh, sử dụng mô hình **LightOnOCR-2-1B**.
 
-API được triển khai trên máy local và được **expose ra internet thông qua SSH Reverse Tunnel (Pinggy)**, cho phép người dùng bên ngoài có thể truy cập và sử dụng mà không cần deploy lên server cloud.
+Hệ thống xây dựng một **Web API bằng FastAPI** để thực hiện OCR từ:
 
-Người dùng gửi file ảnh (PNG, JPG, JPEG, WEBP, ...) đến API thông qua URL public của Pinggy.  
-Hệ thống sẽ xử lý ảnh đầu vào, đưa qua mô hình OCR và trả về nội dung văn bản được nhận dạng dưới dạng JSON.
+* ảnh (JPG, PNG, WEBP, …)
+* file PDF
 
-Kết quả trả về bao gồm:
-- tên file,
-- loại file,
-- nội dung văn bản trích xuất từ ảnh.
-
-Ngoài ra, hệ thống còn cung cấp các endpoint kiểm tra trạng thái hoạt động (`/`, `/health`) nhằm hỗ trợ kiểm thử và giám sát.
+Người dùng gửi file → API xử lý → trả về text dưới dạng JSON.
 
 ---
+
+
+## Ví dụ kết quả OCR
+
 ![2Bnot2B](2Bnot2B.jpeg)
 
->ocr_text: "To be or not  
->to be,  
->that is the  
->question."  
+>ocr_text: "To be or not
+>to be,
+>that is the
+>question."
 >— WILLIAM SHAKESPEARE
----
 
 ---
+
 ![handwriting](handwriting.webp)
 
 >ocr_text: "Today is Thursday, October 30th — But it definitely feels like a Friday. I’m already considering making a second cup of coffee — and I haven’t even finished my first. Do I have a problem?
@@ -89,54 +79,35 @@ Ngoài ra, hệ thống còn cung cấp các endpoint kiểm tra trạng thái h
 >Sometimes I’ll flip through older notes I’ve taken and my handwriting is unrecognizable. Perhaps it depends on the type of pen I use. I’ve tried writing in all caps but it looks so FORCED AND UNNATURAL.
 
 >Often times, I’ll just take notes on my laptop, but I still seem to gravitate toward pen and paper. Any advice on what to I’m prove? I already feel stressed out looking back at what I’ve just written — it looks like 3 different people wrote this!!"
-## Kiến trúc hệ thống
 
-Hệ thống được triển khai theo mô hình **client–server**. Trong đó, API FastAPI chạy trên máy local và được expose ra internet thông qua **SSH Reverse Tunnel (Pinggy)**.
 
-Về tổng thể, kiến trúc gồm các thành phần chính:
-- **Client**: Người dùng hoặc script (Python, browser) gửi request chứa file ảnh  
-- **Pinggy**: Cung cấp URL public và chuyển tiếp request về máy local  
-- **SSH Tunnel**: Kênh kết nối trung gian giữa internet và server local  
-- **FastAPI Server**: Xử lý request và điều phối việc inference  
-- **OCR Model (LightOnOCR)**: Thực hiện nhận dạng văn bản từ ảnh  
-
-### Luồng hoạt động
-
-1. Client gửi request (ảnh) đến URL public của Pinggy  
-2. Pinggy forward request về server local (port 8000)  
-3. FastAPI nhận request và xử lý OCR bằng mô hình  
-4. Kết quả trả ngược lại qua Pinggy về client  
 
 ---
 
-### Sơ đồ hệ thống
+## Kiến trúc hệ thống
 
 ```mermaid
 graph TD
-	A["Client<br/>Browser / Python requests"]
-	B["Pinggy Public URL<br/>https://xxxxx.pinggy-free.link"]
-	C["SSH Reverse Tunnel"]
-	D["FastAPI Server<br/>localhost:8000"]
-	E["LightOnOCR Model"]
+	A["Client (Python / Browser)"]
+	B["FastAPI Server (localhost:8000)"]
+	C["LightOnOCR Model"]
 
 	A -->|HTTP Request| B
-	B -->|Forward| C
-	C --> D
-	D --> E
-	E --> D
-	D -->|JSON Response| C
+	B --> C
 	C --> B
-	B --> A
+	B -->|JSON Response| A
 ```
+
 ---
 
-## Cài đặt thư viện
+## Cài đặt
 
 ### 1. Tạo môi trường ảo
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-````
+```
 
 ### 2. Cài đặt thư viện
 
@@ -146,15 +117,13 @@ pip install -r requirements.txt
 
 ---
 
-## Hướng dẫn chạy chương trình
-
-### 1. Chạy server FastAPI (local)
+## Chạy chương trình
 
 ```bash
 uvicorn app:app --host 0.0.0.0 --port 8000 --reload
-````
+```
 
-Server sẽ chạy tại:
+Server chạy tại:
 
 ```
 http://localhost:8000
@@ -162,87 +131,73 @@ http://localhost:8000
 
 ---
 
-### 2. Public API bằng Pinggy
+## API Endpoints
 
-Chạy lệnh:
-
-```bash
-ssh -p 443 -R0:localhost:8000 a.pinggy.io
-```
-> **Lưu ý:** Trong quá trình triển khai, Pinggy được chạy qua cổng `443` để tương thích tốt hơn với mạng hiện tại.
-
-Sau khi chạy, Pinggy sẽ cung cấp một URL dạng:
-
-```
-https://xxxxx.pinggy-free.link
-```
-
-Ví dụ:
-
-```
-https://kfcsl-125-235-239-224.run.pinggy-free.link
-```
-
-Đây là URL public để gọi API từ bên ngoài.
-
----
-
-## Hướng dẫn gọi API
-
-### Base URL
-
-```text
-https://kfcsl-125-235-239-224.run.pinggy-free.link
-```
-
----
-
-### 1. Endpoint
-
-#### GET `/`
+### 1. GET `/`
 
 Kiểm tra API
 
+**Response**
+
+```json
+{
+  "message": "Welcome to LightOn OCR API",
+  "model": "lightonai/LightOnOCR-2-1B",
+  "task": "ocr"
+}
+```
+
 ---
 
-#### GET `/health`
+### 2. GET `/health`
 
 Kiểm tra trạng thái model
 
+```json
+{
+  "status": "ok",
+  "model_loaded": true,
+  "model": "lightonai/LightOnOCR-2-1B"
+}
+```
+
 ---
 
-#### POST `/predict`
+### 3. POST `/predict`
 
-Nhận diện văn bản từ ảnh
+Thực hiện OCR
 
-* Method: POST
-* Content-Type: multipart/form-data
+* Method: `POST`
+* Content-Type: `multipart/form-data`
 * Body:
 
-  * `file`: file ảnh
+  * `file`: ảnh hoặc PDF
 
 ---
 
-### 2. Ví dụ gọi API bằng Python (Pinggy)
+## Ví dụ sử dụng
+
+### Python
 
 ```python
 import requests
 
-BASE_URL = "https://kfcsl-125-235-239-224.run.pinggy-free.link"
-url = f"{BASE_URL}/predict"
+url = "http://localhost:8000/predict"
 
 with open("image.jpg", "rb") as f:
 	files = {
 		"file": ("image.jpg", f, "image/jpeg")
 	}
-	response = requests.post(url, files=files, timeout=300)
+	response = requests.post(url, files=files)
 
 print(response.json())
 ```
 
 ---
 
-### 3. Ví dụ response thành công
+## Response
+
+### 1. Ảnh
 
 ```json
 {
@@ -254,39 +209,149 @@ print(response.json())
 
 ---
 
-### 4. Ví dụ lỗi
+### 2. PDF
 
 ```json
 {
-  "detail": "File must be an image"
+  "filename": "document.pdf",
+  "content_type": "application/pdf",
+  "pages": 3,
+  "ocr_text": "Nội dung OCR..."
 }
 ```
 
 ---
 
-## Kiểm thử API (Pinggy)
+## Các trường hợp lỗi
 
-Đã kiểm thử thành công với các trường hợp:
+### 1. File không hợp lệ
 
-* `/` → 200 OK
-* `/health` → model loaded
-* `/predict`:
+```json
+{
+  "detail": "File must be an image or PDF"
+}
+```
 
-  * Ảnh chữ viết tay xấu & khó đọc → OCR đoạn văn chính xác kể cả hoa thường
-  * Ảnh quotes → OCR tiếng Việt tốt
-  * Ảnh Shakespeare → OCR đúng format
-  * File không hợp lệ → lỗi 400
+**Status:** 400
+
+---
+
+### 2. Không gửi file
+
+```json
+{
+  "detail": [
+    {
+      "loc": ["body", "file"],
+      "msg": "Field required"
+    }
+  ]
+}
+```
+
+**Status:** 422
 
 ---
 
-#
+### 3. File rỗng
+
+```json
+{
+  "detail": "OCR inference error: ..."
+}
+```
+
+**Status:** 500
+
 ---
 
-## Liên kết video demo
+### 4. File giả ảnh (fake image)
 
-(Thêm link video tại đây)
+```json
+{
+  "detail": "OCR inference error: cannot identify image file ..."
+}
+```
+
+**Status:** 500
 
 ---
+
+### 5. PDF lỗi / không đọc được
+
+```json
+{
+  "detail": "OCR inference error: ..."
+}
+```
+
+**Status:** 500
+
+---
+
+### 6. Model chưa load
+
+```json
+{
+  "detail": "Model is not loaded"
+}
+```
+
+**Status:** 500
+
+---
+
+## Kiểm thử API
+
+Sử dụng file:
 
 ```
+api_test.py
 ```
+
+Chạy:
+
+```bash
+python api_test.py
+```
+
+Script sẽ kiểm tra:
+
+* GET `/`
+* GET `/health`
+* OCR ảnh hợp lệ
+* OCR PDF
+* file `.txt`
+* file rỗng
+* file giả ảnh
+* request thiếu file
+
+---
+
+## Dữ liệu kiểm thử
+
+* `handwriting.webp`
+* `quotes1.jpg`
+* `2Bnot2B.jpeg`
+* `document.pdf`
+
+---
+
+## Video demo
+
+(Thêm link tại đây)
+
+---
+
+## Ghi chú
+
+* API chạy local, không cần deploy cloud
+* Hỗ trợ cả ảnh và PDF
+* Model tối ưu cho:
+
+  * tài liệu in
+  * PDF học thuật
+* Hạn chế:
+
+  * chữ viết tay không ổn định
+  * một số ngôn ngữ ngoài Latin có thể kém chính xác 
