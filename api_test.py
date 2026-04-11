@@ -6,9 +6,9 @@ BASE_URL = "http://127.0.0.1:8000"
 PREDICT_URL = f"{BASE_URL}/predict"
 
 TEST_FILES = [
-	"handwriting.webp",
-	"quotes1.jpg",
-	"2Bnot2B.jpeg",
+	"testing_files/handwriting.webp",
+	"testing_files/quotes1.jpg",
+	"testing_files/2Bnot2B.jpeg",
 ]
 
 
@@ -86,7 +86,7 @@ def test_predict_with_valid_file(file_path):
 def test_predict_with_text_file():
 	print_section("TEST POST /predict với file .txt không hợp lệ")
 
-	temp_file = "test.txt"
+	temp_file = "testing_files/test.txt"
 
 	try:
 		with open(temp_file, "w", encoding="utf-8") as f:
@@ -121,7 +121,7 @@ def test_predict_without_file():
 def test_predict_with_empty_file():
 	print_section("TEST POST /predict với file rỗng")
 
-	temp_file = "empty.png"
+	temp_file = "testing_files/empty.png"
 
 	try:
 		with open(temp_file, "wb") as f:
@@ -146,7 +146,7 @@ def test_predict_with_empty_file():
 def test_predict_with_fake_image():
 	print_section("TEST POST /predict với file giả ảnh")
 
-	temp_file = "fake.jpg"
+	temp_file = "testing_files/fake.jpg"
 
 	try:
 		with open(temp_file, "w", encoding="utf-8") as f:
